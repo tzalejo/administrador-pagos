@@ -35,16 +35,33 @@ const STATUSES = [
 const SELECT_CLS =
   'flex h-9 w-full rounded-md border border-input bg-input px-3 py-1 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
 
+function toDisplayAmount(value: number | null | undefined): string {
+  if (value == null) return '';
+  return new Intl.NumberFormat('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function formatAmountInput(raw: string): string {
+  // Strip auto-added thousands dots, keep only digits and first comma
+  const stripped = raw.replace(/\./g, '');
+  const commaIdx = stripped.indexOf(',');
+  if (commaIdx !== -1) {
+    const intPart = stripped.slice(0, commaIdx).replace(/[^\d]/g, '');
+    const decPart = stripped.slice(commaIdx + 1).replace(/[^\d]/g, '').slice(0, 2);
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decPart;
+  }
+  const digits = stripped.replace(/[^\d]/g, '');
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 export function EntryModal({ periodId, entry, onClose, onSaved }: Props) {
   const isEdit = !!entry;
 
   const [serviceTemplateId, setServiceTemplateId] = useState<number | null>(entry?.serviceTemplate?.id ?? null);
-  const [amountArsRaw, setAmountArsRaw] = useState(
-    entry?.amountArs != null ? String(entry.amountArs) : '',
-  );
-  const [amountUsdRaw, setAmountUsdRaw] = useState(
-    entry?.amountUsd != null ? String(entry.amountUsd) : '',
-  );
+  const [amountArsRaw, setAmountArsRaw] = useState(toDisplayAmount(entry?.amountArs));
+  const [amountUsdRaw, setAmountUsdRaw] = useState(toDisplayAmount(entry?.amountUsd));
   const [paymentMethod, setPaymentMethod] = useState(entry?.paymentMethod ?? '');
   const [dueDate, setDueDate] = useState(entry?.dueDate ?? '');
   const [status, setStatus] = useState(entry?.status ?? 'pending');
@@ -133,7 +150,7 @@ export function EntryModal({ periodId, entry, onClose, onSaved }: Props) {
               <Input
                 ref={amountArsRef}
                 value={amountArsRaw}
-                onChange={(e) => setAmountArsRaw(e.target.value)}
+                onChange={(e) => setAmountArsRaw(formatAmountInput(e.target.value))}
                 placeholder="0,00"
                 inputMode="decimal"
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); amountUsdRef.current?.focus(); } }}
@@ -144,8 +161,8 @@ export function EntryModal({ periodId, entry, onClose, onSaved }: Props) {
               <Input
                 ref={amountUsdRef}
                 value={amountUsdRaw}
-                onChange={(e) => setAmountUsdRaw(e.target.value)}
-                placeholder="0.00"
+                onChange={(e) => setAmountUsdRaw(formatAmountInput(e.target.value))}
+                placeholder="0,00"
                 inputMode="decimal"
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); statusRef.current?.focus(); } }}
               />

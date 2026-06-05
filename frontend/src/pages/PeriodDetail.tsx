@@ -27,11 +27,11 @@ const FILTER_LABELS: Record<string, string> = {
   partial: 'Parcial',
 };
 const FILTER_SHORTCUTS: Record<string, string> = {
-  all: 't',
+  all: 's',
   pending: 'e',
   paid: 'g',
-  no_charge: 's',
-  partial: 'i',
+  no_charge: 'i',
+  partial: 'l',
 };
 
 function buildCopyText(period: Period): string {
@@ -75,11 +75,11 @@ export function PeriodDetailPage() {
   const [copied, setCopied] = useState(false);
 
   useShortcut('a', () => setShowAddModal(true));
-  useShortcut('t', () => setFilterStatus('all'));
+  useShortcut('s', () => setFilterStatus('all'));
   useShortcut('e', () => setFilterStatus('pending'));
   useShortcut('g', () => setFilterStatus('paid'));
-  useShortcut('s', () => setFilterStatus('no_charge'));
-  useShortcut('i', () => setFilterStatus('partial'));
+  useShortcut('i', () => setFilterStatus('no_charge'));
+  useShortcut('l', () => setFilterStatus('partial'));
 
   const { data: period, isLoading } = useQuery({
     queryKey: ['period', id],
@@ -224,7 +224,7 @@ export function PeriodDetailPage() {
                     : 'bg-secondary text-muted-foreground border-transparent hover:border-border',
                 )}
               >
-                {labelWithShortcut(FILTER_LABELS[s], FILTER_SHORTCUTS[s])}
+                <span>{labelWithShortcut(FILTER_LABELS[s], FILTER_SHORTCUTS[s])}</span>
                 {count > 0 && (
                   <span className={cn(
                     'rounded-full px-1 text-[9px] font-bold',

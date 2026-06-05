@@ -28,7 +28,6 @@ export function Layout() {
   useShortcut('p', () => { if (!pathname.startsWith('/periods')) navigate('/periods'); });
   useShortcut('r', () => { if (pathname !== '/reports') navigate('/reports'); });
   useShortcut('c', () => { if (pathname !== '/settings') navigate('/settings'); });
-  useShortcut('l', handleLogout);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -65,9 +64,6 @@ export function Layout() {
             className="w-full justify-start text-muted-foreground hover:text-destructive"
           >
             Cerrar sesión
-            <kbd className="ml-auto inline-flex items-center rounded border border-current/20 px-1 font-sans text-[10px] opacity-40 leading-none">
-              l
-            </kbd>
           </Button>
         </div>
       </aside>
