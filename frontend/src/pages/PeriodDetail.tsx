@@ -106,9 +106,12 @@ export function PeriodDetailPage() {
     ? entries
     : entries.filter((e) => e.status === filterStatus);
 
-  const sorted = [...filtered].sort(
-    (a, b) => a.sortOrder - b.sortOrder || a.serviceTemplate.name.localeCompare(b.serviceTemplate.name),
-  );
+  const sorted = [...filtered].sort((a, b) => {
+    if (!a.dueDate && !b.dueDate) return a.serviceTemplate.name.localeCompare(b.serviceTemplate.name);
+    if (!a.dueDate) return 1;
+    if (!b.dueDate) return -1;
+    return a.dueDate.localeCompare(b.dueDate) || a.serviceTemplate.name.localeCompare(b.serviceTemplate.name);
+  });
 
   const totalArs = entries
     .filter((e) => e.status !== 'no_charge')
