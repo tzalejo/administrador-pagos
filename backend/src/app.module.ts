@@ -17,17 +17,28 @@ import { CategoriesModule } from './categories/categories.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: process.env.DB_HOST ?? 'localhost',
-      port: parseInt(process.env.DB_PORT ?? '5432'),
-      username: process.env.DB_USER ?? 'pagos_user',
-      password: process.env.DB_PASS ?? 'pagos_pass',
-      database: process.env.DB_NAME ?? 'pagos_db',
-      entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category],
-      synchronize: true,
-      autoLoadEntities: true,
-    }),
+    TypeOrmModule.forRoot(
+      process.env.DATABASE_URL
+        ? {
+            type: 'postgres',
+            url: process.env.DATABASE_URL,
+            ssl: { rejectUnauthorized: false },
+            entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category],
+            synchronize: true,
+            autoLoadEntities: true,
+          }
+        : {
+            type: 'postgres',
+            host: process.env.DB_HOST ?? 'localhost',
+            port: parseInt(process.env.DB_PORT ?? '5432'),
+            username: process.env.DB_USER ?? 'pagos_user',
+            password: process.env.DB_PASS ?? 'pagos_pass',
+            database: process.env.DB_NAME ?? 'pagos_db',
+            entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category],
+            synchronize: true,
+            autoLoadEntities: true,
+          },
+    ),
     AuthModule,
     UsersModule,
     CategoriesModule,
