@@ -106,7 +106,10 @@ export function PeriodDetailPage() {
     ? entries
     : entries.filter((e) => e.status === filterStatus);
 
+  const STATUS_ORDER: Record<string, number> = { pending: 0, partial: 1, no_charge: 2, paid: 3 };
   const sorted = [...filtered].sort((a, b) => {
+    const statusDiff = (STATUS_ORDER[a.status] ?? 1) - (STATUS_ORDER[b.status] ?? 1);
+    if (statusDiff !== 0) return statusDiff;
     if (!a.dueDate && !b.dueDate) return a.serviceTemplate.name.localeCompare(b.serviceTemplate.name);
     if (!a.dueDate) return 1;
     if (!b.dueDate) return -1;
