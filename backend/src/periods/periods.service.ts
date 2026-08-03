@@ -5,6 +5,7 @@ import { PaymentPeriod } from './payment-period.entity';
 import { ServiceTemplatesService } from '../service-templates/service-templates.service';
 import type { CreatePeriodDto } from './dto/create-period.dto';
 import type { User } from '../users/user.entity';
+import { buildDueDate, templateAmounts } from '../common/utils/due-date.util';
 
 @Injectable()
 export class PeriodsService {
@@ -50,7 +51,8 @@ export class PeriodsService {
       category: t.category ?? null,
       status: 'pending',
       sortOrder: t.sortOrder ?? i,
-      dueDate: period.periodDate,
+      dueDate: buildDueDate(period.periodDate, t.dueDay),
+      ...templateAmounts(t),
     }));
 
     period.entries = entries as any;

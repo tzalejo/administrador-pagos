@@ -28,6 +28,24 @@ export class ServiceTemplate {
   @Column({ default: 0 })
   sortOrder: number;
 
+  @Column({ type: 'int', nullable: true })
+  dueDay: number | null;
+
+  @Column({
+    type: 'decimal',
+    precision: 14,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (v: number | null) => v,
+      from: (v: string | null) => (v == null ? null : Number(v)),
+    },
+  })
+  defaultAmount: number | null;
+
+  @Column({ type: 'varchar', length: 3, nullable: true })
+  currency: 'ARS' | 'USD' | null;
+
   @Column({ type: 'timestamptz', nullable: true, default: null })
   deletedAt: Date | null;
 
