@@ -67,3 +67,13 @@ export function parseArgentineNumber(value: string): number | null {
   const num = parseFloat(normalized);
   return isNaN(num) ? null : num;
 }
+
+export function buildDueDate(periodDate: string, dueDay?: number | null): string {
+  if (dueDay == null) return periodDate;
+
+  const [year, month] = periodDate.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const day = Math.min(Math.max(Math.trunc(dueDay), 1), lastDay);
+
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}

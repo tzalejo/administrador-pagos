@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, type PaymentEntry } from '@/lib/api';
-import { parseArgentineNumber } from '@/lib/utils';
+import { parseArgentineNumber, buildDueDate } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ShortcutBtn } from '@/components/ui/shortcut-button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
   periodId: string;
+  periodDate: string;
   entry?: PaymentEntry;
   onClose: () => void;
   onSaved: () => void;
@@ -56,7 +57,7 @@ function formatAmountInput(raw: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
-export function EntryModal({ periodId, entry, onClose, onSaved }: Props) {
+export function EntryModal({ periodId, periodDate, entry, onClose, onSaved }: Props) {
   const isEdit = !!entry;
 
   const [serviceTemplateId, setServiceTemplateId] = useState<number | null>(entry?.serviceTemplate?.id ?? null);
@@ -110,6 +111,12 @@ export function EntryModal({ periodId, entry, onClose, onSaved }: Props) {
     if (!t) return;
     setServiceTemplateId(t.id);
     setCategoryId(t.category?.id ?? null);
+
+    if (!isEdit) {
+      if (t.dueDay != null) setDueDate(buildDueDate(periodDate, t.dueDay));
+      if (t.defaultAmount != null && t.currency === 'ARS') setAmountArsRaw(toDisplayAmount(t.defaultAmount));
+      if (t.defaultAmount != null && t.currency === 'USD') setAmountUsdRaw(toDisplayAmount(t.defaultAmount));
+    }
   }
 
   return (

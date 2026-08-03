@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ServiceTemplate } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, parseArgentineNumber } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ShortcutBtn } from '@/components/ui/shortcut-button';
@@ -16,6 +16,9 @@ export function SettingsPage() {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [dueDay, setDueDay] = useState('');
+  const [defaultAmountRaw, setDefaultAmountRaw] = useState('');
+  const [currency, setCurrency] = useState<'ARS' | 'USD' | ''>('');
   const [editId, setEditId] = useState<number | null>(null);
   const qc = useQueryClient();
 
@@ -41,10 +44,18 @@ export function SettingsPage() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      editId != null
-        ? api.templates.update(editId, { name, categoryId: categoryId ?? null })
-        : api.templates.create({ name, categoryId: categoryId ?? null, isRecurring: true }),
+    mutationFn: () => {
+      const data = {
+        name,
+        categoryId: categoryId ?? null,
+        dueDay: dueDay ? Number(dueDay) : null,
+        defaultAmount: parseArgentineNumber(defaultAmountRaw),
+        currency: currency || null,
+      };
+      return editId != null
+        ? api.templates.update(editId, data)
+        : api.templates.create({ ...data, isRecurring: true });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['templates'] });
       resetForm();
@@ -65,6 +76,9 @@ export function SettingsPage() {
     setEditId(t.id);
     setName(t.name);
     setCategoryId(t.category?.id ?? null);
+    setDueDay(t.dueDay != null ? String(t.dueDay) : '');
+    setDefaultAmountRaw(t.defaultAmount != null ? String(t.defaultAmount).replace('.', ',') : '');
+    setCurrency(t.currency ?? '');
     setShowForm(true);
   }
 
@@ -73,6 +87,9 @@ export function SettingsPage() {
     setEditId(null);
     setName('');
     setCategoryId(null);
+    setDueDay('');
+    setDefaultAmountRaw('');
+    setCurrency('');
   }
 
   return (
@@ -134,6 +151,40 @@ export function SettingsPage() {
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.label}</option>
                     ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label className="text-xs">Día de vencimiento</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value)}
+                    placeholder="ej: 10"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label className="text-xs">Monto default</Label>
+                  <Input
+                    value={defaultAmountRaw}
+                    onChange={(e) => setDefaultAmountRaw(e.target.value)}
+                    placeholder="0,00"
+                    inputMode="decimal"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label className="text-xs">Moneda</Label>
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value as 'ARS' | 'USD' | '')}
+                    className={SELECT_CLS}
+                  >
+                    <option value="">-</option>
+                    <option value="ARS">ARS</option>
+                    <option value="USD">USD</option>
                   </select>
                 </div>
               </div>

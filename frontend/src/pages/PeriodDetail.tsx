@@ -350,6 +350,7 @@ export function PeriodDetailPage() {
       {(showAddModal || editingEntry) && (
         <EntryModal
           periodId={id!}
+          periodDate={period.periodDate}
           entry={editingEntry ?? undefined}
           onClose={() => {
             setShowAddModal(false);

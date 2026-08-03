@@ -92,6 +92,9 @@ export interface ServiceTemplate {
   isRecurring: boolean;
   isActive: boolean;
   sortOrder: number;
+  dueDay: number | null;
+  defaultAmount: number | null;
+  currency: 'ARS' | 'USD' | null;
 }
 
 export interface CreateTemplatePayload {
@@ -100,6 +103,9 @@ export interface CreateTemplatePayload {
   isRecurring?: boolean;
   isActive?: boolean;
   sortOrder?: number;
+  dueDay?: number | null;
+  defaultAmount?: number | null;
+  currency?: 'ARS' | 'USD' | null;
 }
 
 export interface Period {
