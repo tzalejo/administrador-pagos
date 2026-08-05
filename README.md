@@ -58,10 +58,10 @@ La primera vez tarda unos minutos mientras descarga las imágenes y construye lo
 
 ### 4. Acceder
 
-| Servicio  | URL                     |
-|-----------|-------------------------|
-| Frontend  | http://localhost:5173   |
-| API       | http://localhost:3000   |
+| Servicio | URL                   |
+| -------- | --------------------- |
+| Frontend | http://localhost:5173 |
+| API      | http://localhost:3000 |
 
 Iniciar sesión con el email y password que configuraste en el `.env`.
 
@@ -84,10 +84,13 @@ docker compose down
 ## Funcionalidades
 
 ### Períodos
+
 Cada mes se registra como un **período**. Al crear uno podés cargar automáticamente todos los servicios predefinidos como pendientes, y después completar los montos.
 
 ### Servicios por período
+
 Por cada servicio dentro de un período podés registrar:
+
 - **Monto ARS** y/o **Monto USD** (soporta ambos en el mismo servicio, ej: tarjeta francés)
 - **Estado**: pendiente / pagado / sin cargo / parcial
 - **Vencimiento**
@@ -95,14 +98,17 @@ Por cada servicio dentro de un período podés registrar:
 - **Notas** adicionales
 
 ### Dashboard
+
 Vista rápida del período más reciente: total ARS, total USD, servicios pendientes y acceso directo a cada período.
 
 ### Reportes
+
 - Gráfico de gastos mes a mes (ARS)
 - Distribución por categoría (torta)
 - Tabla comparativa anual con totales y pendientes por mes
 
 ### Configuración
+
 Gestión de **servicios predefinidos** — los que se cargan automáticamente al crear un nuevo período. Podés activar/desactivar, editar o agregar nuevos.
 
 **Servicios que vienen por defecto:**
@@ -170,19 +176,19 @@ El flag `-d` corre los contenedores en background.
 
 Todo entra por el puerto 80 (o el que hayas configurado en `NGINX_PORT`):
 
-| Servicio       | URL                    |
-|----------------|------------------------|
-| App completa   | http://tu-servidor     |
-| API            | http://tu-servidor/api |
+| Servicio     | URL                    |
+| ------------ | ---------------------- |
+| App completa | http://tu-servidor     |
+| API          | http://tu-servidor/api |
 
 ### Diferencias dev vs producción
 
-| | Desarrollo | Producción |
-|---|---|---|
-| Frontend | Vite dev server (hot reload) | Build estático servido por Nginx |
-| Backend | `nest start --watch` | NestJS compilado (`node dist/main`) |
-| Puertos expuestos | 5174, 3005, 5433 | Solo 80 |
-| Entrada de red | Dos servicios separados | Un solo Nginx |
+|                   | Desarrollo                   | Producción                          |
+| ----------------- | ---------------------------- | ----------------------------------- |
+| Frontend          | Vite dev server (hot reload) | Build estático servido por Nginx    |
+| Backend           | `nest start --watch`         | NestJS compilado (`node dist/main`) |
+| Puertos expuestos | 5174, 3005, 5433             | Solo 80                             |
+| Entrada de red    | Dos servicios separados      | Un solo Nginx                       |
 
 ### Comandos útiles en producción
 
@@ -206,11 +212,13 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up --build -d
 Esperá a que postgres esté healthy. El healthcheck está configurado para reintentar automáticamente.
 
 **Cambié el `.env` y no toma los cambios**
+
 ```bash
 docker compose down && docker compose up --build
 ```
 
 **Quiero resetear la base de datos**
+
 ```bash
 docker compose down -v   # elimina el volumen de postgres
 docker compose up --build

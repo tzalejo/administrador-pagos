@@ -306,36 +306,35 @@ export function PeriodDetailPage() {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex items-center gap-0.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {entry.status !== 'paid' && entry.status !== 'no_charge' && (
                           <Button
-                            size="icon-sm"
-                            variant="ghost"
+                            size="sm"
+                            variant="outline"
                             onClick={() => quickStatus(entry, 'paid')}
-                            className="text-green-400 hover:text-green-300 hover:bg-green-500/10"
-                            title="Marcar pagado"
+                            className="text-green-400 hover:text-green-300 hover:bg-green-500/10 border-green-500/40"
                           >
-                            ✓
+                            Pagado
                           </Button>
                         )}
                         <Button
-                          size="icon-sm"
-                          variant="ghost"
+                          size="sm"
+                          variant="outline"
                           onClick={() => setEditingEntry(entry)}
                         >
-                          ✎
+                          Editar
                         </Button>
                         <Button
-                          size="icon-sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          size="sm"
+                          variant="outline"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/40"
                           onClick={() => {
                             if (confirm('¿Eliminar este servicio?')) {
                               deleteEntryMutation.mutate(entry.id);
                             }
                           }}
                         >
-                          ✕
+                          Eliminar
                         </Button>
                       </div>
                     </div>
