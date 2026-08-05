@@ -23,6 +23,7 @@ const PAYMENT_METHODS = [
   { value: 'debit_auto', label: 'Débito automático' },
   { value: 'transferencia', label: 'Transferencia' },
   { value: 'efectivo', label: 'Efectivo' },
+  { value: 'naranja_x', label: 'Naranja X' },
   { value: 'otro', label: 'Otro' },
 ];
 
