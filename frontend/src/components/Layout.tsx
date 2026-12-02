@@ -9,8 +9,20 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: '⊞', shortcut: 'd' },
   { to: '/periods', label: 'Períodos', icon: '◫', shortcut: 'p' },
   { to: '/reports', label: 'Reportes', icon: '▦', shortcut: 'r' },
+  { to: '/crypto', label: 'Cripto', icon: '◎', shortcut: 'i' },
   { to: '/settings', label: 'Configuración', icon: '◈', shortcut: 'c' },
 ];
+
+function NavLabel({ label, shortcut }: { label: string; shortcut: string }) {
+  const index = label.toLowerCase().indexOf(shortcut);
+  return (
+    <span className="flex-1">
+      {label.slice(0, index)}
+      <span className="underline underline-offset-2">{label[index]}</span>
+      {label.slice(index + 1)}
+    </span>
+  );
+}
 
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -28,6 +40,12 @@ export function Layout() {
   useShortcut('p', () => { if (!pathname.startsWith('/periods')) navigate('/periods'); });
   useShortcut('r', () => { if (pathname !== '/reports') navigate('/reports'); });
   useShortcut('c', () => { if (pathname !== '/settings') navigate('/settings'); });
+  // The period detail page uses "i" for its own filter, so the nav shortcut yields there.
+  useShortcut(
+    'i',
+    () => { if (pathname !== '/crypto') navigate('/crypto'); },
+    /^\/periods\/./.test(pathname),
+  );
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -52,7 +70,7 @@ export function Layout() {
               }
             >
               <span className="text-base">{item.icon}</span>
-              <span className="flex-1"><span className="underline underline-offset-2">{item.label[0]}</span>{item.label.slice(1)}</span>
+              <NavLabel label={item.label} shortcut={item.shortcut} />
             </NavLink>
           ))}
         </nav>
@@ -102,7 +120,7 @@ export function Layout() {
                   }
                 >
                   <span>{item.icon}</span>
-                  <span className="flex-1"><span className="underline underline-offset-2">{item.label[0]}</span>{item.label.slice(1)}</span>
+                  <NavLabel label={item.label} shortcut={item.shortcut} />
                 </NavLink>
               ))}
             </nav>

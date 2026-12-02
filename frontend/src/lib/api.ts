@@ -1,5 +1,16 @@
 const BASE = '/api';
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly messages: string[];
+
+  constructor(status: number, message: string | string[]) {
+    super(String(message));
+    this.status = status;
+    this.messages = [message].flat();
+  }
+}
+
 function getToken(): string | null {
   return localStorage.getItem('token');
 }
@@ -17,7 +28,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: 'Error desconocido' }));
-    throw new Error(error.message ?? 'Error en la petición');
+    throw new ApiError(res.status, error.message ?? 'Error en la petición');
   }
 
   if (res.status === 204) return undefined as T;
@@ -68,6 +79,12 @@ export const api = {
     update: (id: number, data: Partial<CreateEntryPayload>) =>
       request<PaymentEntry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
+  },
+
+  crypto: {
+    list: () => request<CryptoOperation[]>('/crypto/operations'),
+    create: (data: CreateCryptoOperationPayload) =>
+      request<CryptoOperation>('/crypto/operations', { method: 'POST', body: JSON.stringify(data) }),
   },
 
   reports: {
@@ -164,4 +181,40 @@ export interface ServiceHistoryItem {
 export interface CategoryTotal {
   category: string;
   total: number;
+}
+
+export type CryptoOperationType = 'P2P_BUY' | 'SPOT_SWAP' | 'OPENING_BALANCE';
+export type CostCurrency = 'ARS' | 'USDT';
+
+/** Amounts are decimal strings: never convert them to numbers. */
+export interface CreateCryptoOperationPayload {
+  type: CryptoOperationType;
+  givenAsset?: string;
+  givenAmount?: string;
+  receivedAsset?: string;
+  receivedAmount?: string;
+  feeAsset?: string;
+  feeAmount?: string;
+  costAmount?: string;
+  costCurrency?: CostCurrency;
+  externalId?: string;
+  notes?: string;
+  executedAt: string;
+}
+
+export interface CryptoOperation {
+  id: number;
+  type: CryptoOperationType;
+  givenAsset: string | null;
+  givenAmount: string | null;
+  receivedAsset: string;
+  receivedAmount: string;
+  feeAsset: string | null;
+  feeAmount: string | null;
+  costAmount: string | null;
+  costCurrency: CostCurrency | null;
+  externalId: string | null;
+  notes: string | null;
+  executedAt: string;
+  source: 'MANUAL' | 'BINANCE';
 }

@@ -1,0 +1,119 @@
+import { parseDecimal, toOffsetDateTime } from './crypto-format';
+import type { CostCurrency, CreateCryptoOperationPayload, CryptoOperationType } from './api';
+
+export const OPERATION_TYPE_LABELS: Record<CryptoOperationType, string> = {
+  P2P_BUY: 'Compra P2P',
+  SPOT_SWAP: 'Intercambio spot',
+  OPENING_BALANCE: 'Saldo inicial',
+};
+
+export const CRYPTO_ASSETS = ['BTC', 'USDT', 'USDC', 'ETH', 'BNB'] as const;
+
+export const emptyOperationForm = {
+  type: 'P2P_BUY' as CryptoOperationType,
+  givenAsset: '',
+  givenAmount: '',
+  receivedAsset: '',
+  receivedAmount: '',
+  feeAsset: '',
+  feeAmount: '',
+  costAmount: '',
+  costCurrency: '' as CostCurrency | '',
+  executedAt: '',
+  externalId: '',
+  notes: '',
+};
+
+export type OperationForm = typeof emptyOperationForm;
+
+const ASSET = /^[A-Z0-9]{2,10}$/;
+
+/** Builds the API payload using only the fields that apply to the selected type. */
+export function buildOperationPayload(
+  form: OperationForm,
+): { payload?: CreateCryptoOperationPayload; errors: string[] } {
+  const errors: string[] = [];
+  const isOpening = form.type === 'OPENING_BALANCE';
+  const isP2p = form.type === 'P2P_BUY';
+
+  const amount = (raw: string, label: string) => {
+    const value = parseDecimal(raw);
+    if (value === null) {
+      errors.push(`${label}: use un número positivo, sin separador de miles y con hasta 18 decimales.`);
+    }
+    return value ?? '';
+  };
+  const asset = (raw: string, label: string) => {
+    const value = raw.trim().toUpperCase();
+    if (!ASSET.test(value)) errors.push(`${label}: use de 2 a 10 letras o números.`);
+    return value;
+  };
+
+  if (!form.executedAt) errors.push('Ingrese la fecha y hora.');
+
+  const payload: CreateCryptoOperationPayload = {
+    type: form.type,
+    executedAt: form.executedAt ? toOffsetDateTime(form.executedAt) : '',
+  };
+
+  if (!isOpening) {
+    payload.givenAsset = isP2p ? 'ARS' : asset(form.givenAsset, 'Activo entregado');
+    payload.givenAmount = amount(form.givenAmount, 'Monto entregado');
+  }
+  payload.receivedAsset = isP2p ? 'USDT' : asset(form.receivedAsset, 'Activo recibido');
+  payload.receivedAmount = amount(form.receivedAmount, 'Monto recibido');
+
+  if (!isOpening && (form.feeAmount.trim() || form.feeAsset.trim())) {
+    if (!form.feeAmount.trim() || !form.feeAsset.trim()) {
+      errors.push('La comisión necesita monto y activo.');
+    } else {
+      payload.feeAsset = asset(form.feeAsset, 'Activo de la comisión');
+      payload.feeAmount = amount(form.feeAmount, 'Monto de la comisión');
+    }
+  }
+
+  if (isOpening && (form.costAmount.trim() || form.costCurrency)) {
+    if (!form.costAmount.trim() || !form.costCurrency) {
+      errors.push('El costo necesita monto y moneda.');
+    } else {
+      payload.costAmount = amount(form.costAmount, 'Costo');
+      payload.costCurrency = form.costCurrency;
+    }
+  }
+
+  if (form.type === 'SPOT_SWAP') {
+    if (payload.givenAsset === 'ARS' || payload.receivedAsset === 'ARS') {
+      errors.push('Un intercambio no puede usar ARS.');
+    } else if (payload.givenAsset && payload.givenAsset === payload.receivedAsset) {
+      errors.push('Los activos entregado y recibido deben ser distintos.');
+    }
+  }
+  if (isOpening && payload.receivedAsset === 'ARS') errors.push('El saldo inicial no puede ser en ARS.');
+
+  if (!isOpening && form.externalId.trim()) payload.externalId = form.externalId.trim();
+  if (form.notes.trim()) payload.notes = form.notes.trim();
+
+  return errors.length ? { errors } : { payload, errors };
+}
+
+// Backend crypto messages are in English; the UI is in Spanish.
+const API_MESSAGES: Record<string, string> = {
+  'An operation with this order number already exists': 'Ya existe una operación con ese número de orden.',
+  'SPOT_SWAP assets cannot be ARS': 'Un intercambio no puede usar ARS.',
+  'SPOT_SWAP assets must be different': 'Los activos entregado y recibido deben ser distintos.',
+  'receivedAsset cannot be ARS': 'El saldo inicial no puede ser en ARS.',
+};
+
+const STATUS_MESSAGES: Record<number, string> = {
+  400: 'Datos inválidos. Revise los campos.',
+  401: 'La sesión venció. Vuelva a iniciar sesión.',
+  403: 'Solo se pueden modificar operaciones manuales.',
+  404: 'La operación no existe.',
+  409: 'Ya existe una operación con ese número de orden.',
+};
+
+export function translateApiMessage(status: number, messages: string[]): string {
+  const known = messages.map((m) => API_MESSAGES[m]).filter(Boolean);
+  if (known.length) return known.join(' ');
+  return STATUS_MESSAGES[status] ?? 'No se pudo completar la operación. Intente de nuevo.';
+}
