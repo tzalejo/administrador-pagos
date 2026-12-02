@@ -16,6 +16,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CryptoService } from './crypto.service';
 import { CreateOperationDto } from './dto/create-operation.dto';
 import { ListOperationsDto } from './dto/list-operations.dto';
+import { MonthlyTotalsDto } from './dto/monthly-totals.dto';
 import { UpdateOperationDto } from './dto/update-operation.dto';
 import type { User } from '../users/user.entity';
 
@@ -27,6 +28,16 @@ export class CryptoController {
   @Get('operations')
   findAll(@Query() query: ListOperationsDto, @CurrentUser() user: User) {
     return this.service.findAll(query, user);
+  }
+
+  @Get('holdings')
+  holdings(@CurrentUser() user: User) {
+    return this.service.holdings(user);
+  }
+
+  @Get('monthly')
+  monthlyTotals(@Query() { year }: MonthlyTotalsDto, @CurrentUser() user: User) {
+    return this.service.monthlyTotals(year, user);
   }
 
   @Post('operations')

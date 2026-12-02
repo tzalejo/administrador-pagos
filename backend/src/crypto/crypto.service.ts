@@ -8,6 +8,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, LessThanOrEqual, MoreThanOrEqual, QueryFailedError, Repository } from 'typeorm';
 import { CryptoOperation } from './crypto-operation.entity';
+import { HOLDINGS_SQL, MONTHLY_TOTALS_SQL, toAssetQuantity, toMonthlyTotals } from './crypto-totals';
+import type { AssetQuantity, MonthlyTotal, MonthlyTotalRow } from './crypto-totals';
 import { normalizeOperation, trimDecimal, validateOperation } from './domain/operation-rules';
 import type { OperationInput } from './domain/operation-rules';
 import type { CreateOperationDto } from './dto/create-operation.dto';
@@ -67,6 +69,16 @@ export class CryptoService {
       order: { executedAt: 'DESC', id: 'DESC' },
     });
     return operations.map((operation) => this.toView(operation));
+  }
+
+  async holdings(user: User): Promise<AssetQuantity[]> {
+    const rows: AssetQuantity[] = await this.repo.query(HOLDINGS_SQL, [user.id]);
+    return rows.map(toAssetQuantity);
+  }
+
+  async monthlyTotals(year: number, user: User): Promise<MonthlyTotal[]> {
+    const rows: MonthlyTotalRow[] = await this.repo.query(MONTHLY_TOTALS_SQL, [user.id, year]);
+    return toMonthlyTotals(rows);
   }
 
   /** Other users' operations are indistinguishable from missing ones; imported ones are read-only. */

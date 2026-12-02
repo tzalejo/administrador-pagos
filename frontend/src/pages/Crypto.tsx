@@ -5,6 +5,7 @@ import type { CryptoOperation } from '@/lib/api';
 import { OPERATION_TYPE_LABELS, translateApiMessage } from '@/lib/crypto-form';
 import { formatDecimal } from '@/lib/crypto-format';
 import { CryptoOperationForm } from '@/components/CryptoOperationForm';
+import { CryptoHoldings, CryptoMonthlyTotals } from '@/components/CryptoTotals';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShortcutBtn } from '@/components/ui/shortcut-button';
@@ -105,6 +106,9 @@ export function CryptoPage() {
           onClose={() => setEditing(null)}
         />
       )}
+
+      <CryptoHoldings />
+      <CryptoMonthlyTotals />
 
       <Card>
         <CardHeader className="border-b border-border pb-3 pt-4 px-5">

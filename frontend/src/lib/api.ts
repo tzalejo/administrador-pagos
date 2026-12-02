@@ -83,6 +83,8 @@ export const api = {
 
   crypto: {
     list: () => request<CryptoOperation[]>('/crypto/operations'),
+    holdings: () => request<AssetQuantity[]>('/crypto/holdings'),
+    monthly: (year: number) => request<CryptoMonthlyTotal[]>(`/crypto/monthly?year=${year}`),
     create: (data: CreateCryptoOperationPayload) =>
       request<CryptoOperation>('/crypto/operations', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: number, data: UpdateCryptoOperationPayload) =>
@@ -237,4 +239,18 @@ export interface CryptoOperation {
   notes: string | null;
   executedAt: string;
   source: 'MANUAL' | 'BINANCE';
+}
+
+export interface AssetQuantity {
+  asset: string;
+  quantity: string;
+}
+
+export interface CryptoMonthlyTotal {
+  /** YYYY-MM, an Argentine calendar month. */
+  month: string;
+  arsSpent: string;
+  bought: AssetQuantity[];
+  swapsIn: AssetQuantity[];
+  swapsOut: AssetQuantity[];
 }
