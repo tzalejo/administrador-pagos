@@ -3,6 +3,7 @@ import { JwtGuard } from '../common/guards/jwt.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PeriodsService } from './periods.service';
 import { CreatePeriodDto } from './dto/create-period.dto';
+import { UpdatePeriodDto } from './dto/update-period.dto';
 import type { User } from '../users/user.entity';
 
 @UseGuards(JwtGuard)
@@ -33,7 +34,7 @@ export class PeriodsController {
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: Partial<CreatePeriodDto>,
+    @Body() dto: UpdatePeriodDto,
     @CurrentUser() user: User,
   ) {
     return this.service.update(id, dto, user);

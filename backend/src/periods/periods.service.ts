@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { PaymentPeriod } from './payment-period.entity';
 import { ServiceTemplatesService } from '../service-templates/service-templates.service';
 import type { CreatePeriodDto } from './dto/create-period.dto';
+import type { UpdatePeriodDto } from './dto/update-period.dto';
 import type { User } from '../users/user.entity';
 import { buildDueDate, templateAmounts } from '../common/utils/due-date.util';
 
@@ -59,7 +60,7 @@ export class PeriodsService {
     return this.repo.save(period);
   }
 
-  async update(id: number, dto: Partial<CreatePeriodDto>, user: User): Promise<PaymentPeriod> {
+  async update(id: number, dto: UpdatePeriodDto, user: User): Promise<PaymentPeriod> {
     const period = await this.findOne(id, user);
     Object.assign(period, dto);
     return this.repo.save(period);

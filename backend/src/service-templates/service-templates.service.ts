@@ -4,6 +4,7 @@ import { IsNull, Repository } from 'typeorm';
 import { ServiceTemplate } from './service-template.entity';
 import { CategoriesService } from '../categories/categories.service';
 import type { CreateServiceTemplateDto } from './dto/create-service-template.dto';
+import type { UpdateServiceTemplateDto } from './dto/update-service-template.dto';
 
 const DEFAULT_TEMPLATES = [
   { name: 'BPN masterC', categoryName: 'credit_card', sortOrder: 1 },
@@ -72,7 +73,7 @@ export class ServiceTemplatesService implements OnModuleInit {
     return this.repo.save(this.repo.create({ ...rest, category }));
   }
 
-  async update(id: number, dto: Partial<CreateServiceTemplateDto>): Promise<ServiceTemplate> {
+  async update(id: number, dto: UpdateServiceTemplateDto): Promise<ServiceTemplate> {
     const template = await this.repo.findOne({ where: { id } });
     if (!template) throw new NotFoundException('Servicio no encontrado');
 

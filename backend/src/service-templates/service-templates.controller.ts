@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Po
 import { JwtGuard } from '../common/guards/jwt.guard';
 import { ServiceTemplatesService } from './service-templates.service';
 import { CreateServiceTemplateDto } from './dto/create-service-template.dto';
+import { UpdateServiceTemplateDto } from './dto/update-service-template.dto';
 
 @UseGuards(JwtGuard)
 @Controller('service-templates')
@@ -19,7 +20,7 @@ export class ServiceTemplatesController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<CreateServiceTemplateDto>) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateServiceTemplateDto) {
     return this.service.update(id, dto);
   }
 

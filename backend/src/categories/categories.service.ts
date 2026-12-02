@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './category.entity';
 import type { CreateCategoryDto } from './dto/create-category.dto';
+import type { UpdateCategoryDto } from './dto/update-category.dto';
 
 const DEFAULT_CATEGORIES = [
   { name: 'credit_card', label: 'Tarjeta de Crédito' },
@@ -43,7 +44,7 @@ export class CategoriesService implements OnModuleInit {
     return this.repo.save(this.repo.create(dto));
   }
 
-  async update(id: number, dto: Partial<CreateCategoryDto>): Promise<Category> {
+  async update(id: number, dto: UpdateCategoryDto): Promise<Category> {
     const cat = await this.findOne(id);
     Object.assign(cat, dto);
     return this.repo.save(cat);

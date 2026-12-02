@@ -1,6 +1,6 @@
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString } from 'class-validator';
 
-const STATUSES = ['paid', 'pending', 'no_charge', 'partial'] as const;
+export const ENTRY_STATUSES = ['paid', 'pending', 'no_charge', 'partial'] as const;
 
 export class CreateEntryDto {
   @IsNumber()
@@ -27,7 +27,7 @@ export class CreateEntryDto {
   dueDate?: string | null;
 
   @IsOptional()
-  @IsIn(STATUSES)
+  @IsIn(ENTRY_STATUSES)
   status?: string;
 
   @IsOptional()
