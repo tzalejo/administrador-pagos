@@ -13,6 +13,8 @@ import { PaymentPeriod } from './periods/payment-period.entity';
 import { PaymentEntry } from './payment-entries/payment-entry.entity';
 import { Category } from './categories/category.entity';
 import { CategoriesModule } from './categories/categories.module';
+import { CryptoModule } from './crypto/crypto.module';
+import { CryptoOperation } from './crypto/crypto-operation.entity';
 
 @Module({
   imports: [
@@ -23,7 +25,7 @@ import { CategoriesModule } from './categories/categories.module';
             type: 'postgres',
             url: process.env.DATABASE_URL,
             ssl: { rejectUnauthorized: false },
-            entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category],
+            entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category, CryptoOperation],
             synchronize: true,
             autoLoadEntities: true,
           }
@@ -34,7 +36,7 @@ import { CategoriesModule } from './categories/categories.module';
             username: process.env.DB_USER ?? 'pagos_user',
             password: process.env.DB_PASS ?? 'pagos_pass',
             database: process.env.DB_NAME ?? 'pagos_db',
-            entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category],
+            entities: [User, ServiceTemplate, PaymentPeriod, PaymentEntry, Category, CryptoOperation],
             synchronize: true,
             autoLoadEntities: true,
           },
@@ -46,6 +48,7 @@ import { CategoriesModule } from './categories/categories.module';
     PeriodsModule,
     PaymentEntriesModule,
     ReportsModule,
+    CryptoModule,
   ],
 })
 export class AppModule {}
