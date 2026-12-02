@@ -85,6 +85,9 @@ export const api = {
     list: () => request<CryptoOperation[]>('/crypto/operations'),
     create: (data: CreateCryptoOperationPayload) =>
       request<CryptoOperation>('/crypto/operations', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: number, data: UpdateCryptoOperationPayload) =>
+      request<CryptoOperation>(`/crypto/operations/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    remove: (id: number) => request<void>(`/crypto/operations/${id}`, { method: 'DELETE' }),
   },
 
   reports: {
@@ -201,6 +204,23 @@ export interface CreateCryptoOperationPayload {
   notes?: string;
   executedAt: string;
 }
+
+type ClearableCryptoField =
+  | 'givenAsset'
+  | 'givenAmount'
+  | 'feeAsset'
+  | 'feeAmount'
+  | 'costAmount'
+  | 'costCurrency'
+  | 'externalId'
+  | 'notes';
+
+/** PATCH semantics: an omitted field is unchanged, null clears it. */
+export type UpdateCryptoOperationPayload = Partial<
+  Omit<CreateCryptoOperationPayload, ClearableCryptoField>
+> & {
+  [K in ClearableCryptoField]?: CreateCryptoOperationPayload[K] | null;
+};
 
 export interface CryptoOperation {
   id: number;

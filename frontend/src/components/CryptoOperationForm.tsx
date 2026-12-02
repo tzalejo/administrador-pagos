@@ -2,15 +2,23 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
-import type { CreateCryptoOperationPayload, CryptoOperationType } from '@/lib/api';
+import type {
+  CreateCryptoOperationPayload,
+  CryptoOperation,
+  CryptoOperationType,
+  UpdateCryptoOperationPayload,
+} from '@/lib/api';
 import {
   buildOperationPayload,
+  buildUpdatePayload,
   CRYPTO_ASSETS,
   emptyOperationForm,
+  formFromOperation,
   OPERATION_TYPE_LABELS,
   translateApiMessage,
 } from '@/lib/crypto-form';
 import type { OperationForm } from '@/lib/crypto-form';
+import { toDateTimeLocal } from '@/lib/crypto-format';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShortcutBtn } from '@/components/ui/shortcut-button';
 import { Input } from '@/components/ui/input';
@@ -20,22 +28,30 @@ import { Textarea } from '@/components/ui/textarea';
 const SELECT_CLS =
   'flex h-9 w-full rounded-md border border-input bg-input px-3 py-1 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
 
-// Current local time in the format expected by a datetime-local input.
-function nowForInput() {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+interface Props {
+  /** Operation being edited; omitted to create a new one. Remount (key) to switch. */
+  operation?: CryptoOperation;
+  onClose: () => void;
 }
 
-export function CryptoOperationForm({ onClose }: { onClose: () => void }) {
-  const [form, setForm] = useState<OperationForm>(() => ({
-    ...emptyOperationForm,
-    executedAt: nowForInput(),
-  }));
+type Submission =
+  | { id: number; data: UpdateCryptoOperationPayload }
+  | { id?: undefined; data: CreateCryptoOperationPayload };
+
+export function CryptoOperationForm({ operation, onClose }: Props) {
+  const [form, setForm] = useState<OperationForm>(() =>
+    operation
+      ? formFromOperation(operation)
+      : { ...emptyOperationForm, executedAt: toDateTimeLocal(new Date()) },
+  );
   const [errors, setErrors] = useState<string[]>([]);
   const qc = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (data: CreateCryptoOperationPayload) => api.crypto.create(data),
+    mutationFn: (submission: Submission) =>
+      submission.id === undefined
+        ? api.crypto.create(submission.data)
+        : api.crypto.update(submission.id, submission.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['crypto'] });
       onClose();
@@ -50,9 +66,15 @@ export function CryptoOperationForm({ onClose }: { onClose: () => void }) {
 
   function save() {
     if (mutation.isPending) return;
-    const result = buildOperationPayload(form);
-    setErrors(result.errors);
-    if (result.payload) mutation.mutate(result.payload);
+    if (operation) {
+      const { payload, errors } = buildUpdatePayload(form, operation);
+      setErrors(errors);
+      if (payload) mutation.mutate({ id: operation.id, data: payload });
+    } else {
+      const { payload, errors } = buildOperationPayload(form);
+      setErrors(errors);
+      if (payload) mutation.mutate({ data: payload });
+    }
   }
 
   function handleSubmit(event: FormEvent) {
@@ -82,6 +104,13 @@ export function CryptoOperationForm({ onClose }: { onClose: () => void }) {
   }
 
   function assetSelect(key: 'givenAsset' | 'receivedAsset' | 'feeAsset', label: string) {
+    // A stored asset outside the list must stay selectable, or saving would drop it.
+    const stored = operation?.[key];
+    const options: string[] = [...CRYPTO_ASSETS];
+    if (stored && !options.includes(stored)) options.push(stored);
+    // The ARS leg of a P2P buy is not a choice for other operation types.
+    const choices = key === 'feeAsset' ? options : options.filter((asset) => asset !== 'ARS');
+
     return (
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`crypto-${key}`} className="text-xs">{label}</Label>
@@ -92,7 +121,7 @@ export function CryptoOperationForm({ onClose }: { onClose: () => void }) {
           onChange={(e) => set(key, e.target.value)}
         >
           <option value="">-</option>
-          {CRYPTO_ASSETS.map((asset) => (
+          {choices.map((asset) => (
             <option key={asset} value={asset}>{asset}</option>
           ))}
         </select>
@@ -107,7 +136,7 @@ export function CryptoOperationForm({ onClose }: { onClose: () => void }) {
   return (
     <Card className="glow-border">
       <CardHeader className="pb-3 pt-4 px-5">
-        <CardTitle className="text-sm">Nueva operación</CardTitle>
+        <CardTitle className="text-sm">{operation ? 'Editar operación' : 'Nueva operación'}</CardTitle>
       </CardHeader>
       <CardContent className="px-5 pb-4">
         <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>

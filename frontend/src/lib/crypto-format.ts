@@ -8,8 +8,21 @@ export function parseDecimal(raw: string): string | null {
   return value.replace(',', '.');
 }
 
+/**
+ * "150.000" is how ARS thousands are usually written, but it parses as 150.
+ * Only meant for ARS amounts: crypto amounts legitimately use three decimals.
+ */
+export function looksLikeThousands(raw: string): boolean {
+  return /^0*[1-9]\d*\.\d{3}$/.test(raw.trim());
+}
+
 export function formatDecimal(value: string): string {
   return value.replace('.', ',');
+}
+
+/** The local time of `date` in the format of a datetime-local input (YYYY-MM-DDTHH:mm). */
+export function toDateTimeLocal(date: Date): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 /**

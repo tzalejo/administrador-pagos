@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildOperationPayload, emptyOperationForm, translateApiMessage } from './crypto-form';
+import {
+  buildOperationPayload,
+  buildUpdatePayload,
+  emptyOperationForm,
+  formFromOperation,
+  translateApiMessage,
+} from './crypto-form';
+import type { CryptoOperation } from './api';
 
 const base = { ...emptyOperationForm, executedAt: '2026-11-30T23:00' };
 
@@ -58,6 +65,153 @@ describe('buildOperationPayload', () => {
       'La comisión necesita monto y activo.',
       'Los activos entregado y recibido deben ser distintos.',
     ]);
+  });
+});
+
+const thousands = (label: string) =>
+  `${label}: escriba el monto en ARS sin separador de miles (por ejemplo, 150000).`;
+
+describe('ARS thousands separator', () => {
+  it('rejects it in the P2P given amount', () => {
+    const { payload, errors } = buildOperationPayload({
+      ...base,
+      givenAmount: '150.000',
+      receivedAmount: '1.250',
+    });
+    expect(payload).toBeUndefined();
+    expect(errors).toEqual([thousands('Monto entregado')]);
+  });
+
+  it('rejects it in an ARS opening cost and an ARS fee', () => {
+    expect(
+      buildOperationPayload({
+        ...base,
+        type: 'OPENING_BALANCE',
+        receivedAsset: 'BTC',
+        receivedAmount: '1.250',
+        costAmount: '150.000',
+        costCurrency: 'ARS',
+      }).errors,
+    ).toEqual([thousands('Costo')]);
+    expect(
+      buildOperationPayload({
+        ...base,
+        givenAmount: '150000',
+        receivedAmount: '100',
+        feeAmount: '1.500',
+        feeAsset: 'ARS',
+      }).errors,
+    ).toEqual([thousands('Monto de la comisión')]);
+  });
+
+  it('keeps three crypto decimals', () => {
+    const { payload } = buildOperationPayload({
+      ...base,
+      type: 'OPENING_BALANCE',
+      receivedAsset: 'BTC',
+      receivedAmount: '1.250',
+      costAmount: '1.500',
+      costCurrency: 'USDT',
+    });
+    expect(payload).toMatchObject({ receivedAmount: '1.250', costAmount: '1.500' });
+  });
+});
+
+const stored: CryptoOperation = {
+  id: 7,
+  type: 'SPOT_SWAP',
+  givenAsset: 'SOL',
+  givenAmount: '1.125',
+  receivedAsset: 'BTC',
+  receivedAmount: '0.000000000000000001',
+  feeAsset: 'BNB',
+  feeAmount: '0.001',
+  costAmount: null,
+  costCurrency: null,
+  externalId: 'A1',
+  notes: 'note',
+  executedAt: '2026-03-10T15:42:37.000Z',
+  source: 'MANUAL',
+};
+
+describe('formFromOperation', () => {
+  it('prefills exact strings, any stored asset and the original local time', () => {
+    const form = formFromOperation(stored);
+    expect(form).toMatchObject({
+      type: 'SPOT_SWAP',
+      givenAsset: 'SOL',
+      givenAmount: '1,125',
+      receivedAmount: '0,000000000000000001',
+      feeAmount: '0,001',
+      costAmount: '',
+      costCurrency: '',
+      externalId: 'A1',
+      notes: 'note',
+    });
+    expect(new Date(form.executedAt).getTime()).toBe(Date.parse('2026-03-10T15:42:00Z'));
+  });
+
+  it('prefills a stored ARS amount with decimals so it stays valid', () => {
+    const form = formFromOperation({
+      ...stored,
+      type: 'P2P_BUY',
+      givenAsset: 'ARS',
+      givenAmount: '1500.125',
+      receivedAsset: 'USDT',
+      feeAsset: null,
+      feeAmount: null,
+    });
+    expect(buildUpdatePayload(form, stored).payload?.givenAmount).toBe('1500.125');
+  });
+});
+
+describe('buildUpdatePayload', () => {
+  it('sends null for cleared fields and omits an untouched date', () => {
+    const { payload } = buildUpdatePayload(
+      { ...formFromOperation(stored), feeAmount: '', feeAsset: '', externalId: '', notes: ' ' },
+      stored,
+    );
+    expect(payload).toEqual({
+      type: 'SPOT_SWAP',
+      givenAsset: 'SOL',
+      givenAmount: '1.125',
+      receivedAsset: 'BTC',
+      receivedAmount: '0.000000000000000001',
+      feeAsset: null,
+      feeAmount: null,
+      costAmount: null,
+      costCurrency: null,
+      externalId: null,
+      notes: null,
+    });
+  });
+
+  it('sends a changed date with an offset', () => {
+    const { payload } = buildUpdatePayload(
+      { ...formFromOperation(stored), executedAt: '2026-04-01T10:00' },
+      stored,
+    );
+    expect(payload?.executedAt).toMatch(/^2026-04-01T10:00:00[+-]\d{2}:\d{2}$/);
+  });
+
+  it('clears the fields of the previous type', () => {
+    const { payload } = buildUpdatePayload(
+      { ...formFromOperation(stored), type: 'OPENING_BALANCE' },
+      stored,
+    );
+    expect(payload).toMatchObject({
+      givenAsset: null,
+      givenAmount: null,
+      feeAsset: null,
+      feeAmount: null,
+      externalId: null,
+    });
+  });
+
+  it('reports errors and no payload', () => {
+    const result = buildUpdatePayload({ ...formFromOperation(stored), receivedAmount: '' }, stored);
+    expect(result.payload).toBeUndefined();
+    expect(result.errors).toHaveLength(1);
   });
 });
 

@@ -1,5 +1,17 @@
-import { parseDecimal, toOffsetDateTime } from './crypto-format';
-import type { CostCurrency, CreateCryptoOperationPayload, CryptoOperationType } from './api';
+import {
+  formatDecimal,
+  looksLikeThousands,
+  parseDecimal,
+  toDateTimeLocal,
+  toOffsetDateTime,
+} from './crypto-format';
+import type {
+  CostCurrency,
+  CreateCryptoOperationPayload,
+  CryptoOperation,
+  CryptoOperationType,
+  UpdateCryptoOperationPayload,
+} from './api';
 
 export const OPERATION_TYPE_LABELS: Record<CryptoOperationType, string> = {
   P2P_BUY: 'Compra P2P',
@@ -36,10 +48,12 @@ export function buildOperationPayload(
   const isOpening = form.type === 'OPENING_BALANCE';
   const isP2p = form.type === 'P2P_BUY';
 
-  const amount = (raw: string, label: string) => {
+  const amount = (raw: string, label: string, currency?: string) => {
     const value = parseDecimal(raw);
     if (value === null) {
       errors.push(`${label}: use un número positivo, sin separador de miles y con hasta 18 decimales.`);
+    } else if (currency === 'ARS' && looksLikeThousands(raw)) {
+      errors.push(`${label}: escriba el monto en ARS sin separador de miles (por ejemplo, 150000).`);
     }
     return value ?? '';
   };
@@ -58,7 +72,7 @@ export function buildOperationPayload(
 
   if (!isOpening) {
     payload.givenAsset = isP2p ? 'ARS' : asset(form.givenAsset, 'Activo entregado');
-    payload.givenAmount = amount(form.givenAmount, 'Monto entregado');
+    payload.givenAmount = amount(form.givenAmount, 'Monto entregado', payload.givenAsset);
   }
   payload.receivedAsset = isP2p ? 'USDT' : asset(form.receivedAsset, 'Activo recibido');
   payload.receivedAmount = amount(form.receivedAmount, 'Monto recibido');
@@ -68,7 +82,7 @@ export function buildOperationPayload(
       errors.push('La comisión necesita monto y activo.');
     } else {
       payload.feeAsset = asset(form.feeAsset, 'Activo de la comisión');
-      payload.feeAmount = amount(form.feeAmount, 'Monto de la comisión');
+      payload.feeAmount = amount(form.feeAmount, 'Monto de la comisión', payload.feeAsset);
     }
   }
 
@@ -76,7 +90,7 @@ export function buildOperationPayload(
     if (!form.costAmount.trim() || !form.costCurrency) {
       errors.push('El costo necesita monto y moneda.');
     } else {
-      payload.costAmount = amount(form.costAmount, 'Costo');
+      payload.costAmount = amount(form.costAmount, 'Costo', form.costCurrency);
       payload.costCurrency = form.costCurrency;
     }
   }
@@ -94,6 +108,55 @@ export function buildOperationPayload(
   if (form.notes.trim()) payload.notes = form.notes.trim();
 
   return errors.length ? { errors } : { payload, errors };
+}
+
+/** Prefills the form with a stored operation. Amounts use a decimal comma, never rounded. */
+export function formFromOperation(op: CryptoOperation): OperationForm {
+  const amount = (value: string | null) => (value === null ? '' : formatDecimal(value));
+  return {
+    type: op.type,
+    givenAsset: op.givenAsset ?? '',
+    givenAmount: amount(op.givenAmount),
+    receivedAsset: op.receivedAsset,
+    receivedAmount: amount(op.receivedAmount),
+    feeAsset: op.feeAsset ?? '',
+    feeAmount: amount(op.feeAmount),
+    costAmount: amount(op.costAmount),
+    costCurrency: op.costCurrency ?? '',
+    executedAt: toDateTimeLocal(new Date(op.executedAt)),
+    externalId: op.externalId ?? '',
+    notes: op.notes ?? '',
+  };
+}
+
+/**
+ * PATCH keeps omitted fields, so every empty or inapplicable field is sent as null.
+ * An untouched date is omitted: the input has no seconds and would truncate the stored value.
+ */
+export function buildUpdatePayload(
+  form: OperationForm,
+  original: CryptoOperation,
+): { payload?: UpdateCryptoOperationPayload; errors: string[] } {
+  const { payload, errors } = buildOperationPayload(form);
+  if (!payload) return { errors };
+
+  const { executedAt, ...fields } = payload;
+  const unchangedDate = form.executedAt === toDateTimeLocal(new Date(original.executedAt));
+  return {
+    errors,
+    payload: {
+      givenAsset: null,
+      givenAmount: null,
+      feeAsset: null,
+      feeAmount: null,
+      costAmount: null,
+      costCurrency: null,
+      externalId: null,
+      notes: null,
+      ...fields,
+      ...(!unchangedDate && { executedAt }),
+    },
+  };
 }
 
 // Backend crypto messages are in English; the UI is in Spanish.

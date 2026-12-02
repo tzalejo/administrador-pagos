@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatDecimal, parseDecimal, toOffsetDateTime } from './crypto-format';
+import {
+  formatDecimal,
+  looksLikeThousands,
+  parseDecimal,
+  toDateTimeLocal,
+  toOffsetDateTime,
+} from './crypto-format';
 
 describe('parseDecimal', () => {
   it('accepts a comma or a dot as the decimal separator', () => {
@@ -43,5 +49,22 @@ describe('toOffsetDateTime', () => {
   it('uses the browser offset for that date by default', () => {
     const value = '2026-06-15T12:00';
     expect(new Date(toOffsetDateTime(value)).getTime()).toBe(new Date(value).getTime());
+  });
+});
+
+describe('looksLikeThousands', () => {
+  it.each(['150.000', ' 1.500 ', '12.345', '150000.000'])('flags %j', (raw) =>
+    expect(looksLikeThousands(raw)).toBe(true),
+  );
+
+  it.each(['0.001', '0.500', '00.500', '1.25', '1.2500', '150,000', '150000', ''])(
+    'does not flag %j',
+    (raw) => expect(looksLikeThousands(raw)).toBe(false),
+  );
+});
+
+describe('toDateTimeLocal', () => {
+  it('shows an instant in local time for a datetime-local input', () => {
+    expect(toDateTimeLocal(new Date(2026, 0, 5, 9, 7, 30))).toBe('2026-01-05T09:07');
   });
 });
