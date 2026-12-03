@@ -84,6 +84,7 @@ export const api = {
   crypto: {
     list: () => request<CryptoOperation[]>('/crypto/operations'),
     holdings: () => request<AssetQuantity[]>('/crypto/holdings'),
+    prices: () => request<CryptoPrices>('/crypto/prices'),
     monthly: (year: number) => request<CryptoMonthlyTotal[]>(`/crypto/monthly?year=${year}`),
     create: (data: CreateCryptoOperationPayload) =>
       request<CryptoOperation>('/crypto/operations', { method: 'POST', body: JSON.stringify(data) }),
@@ -244,6 +245,13 @@ export interface CryptoOperation {
 export interface AssetQuantity {
   asset: string;
   quantity: string;
+}
+
+export interface CryptoPrices {
+  /** USDT per unit, by asset, as decimal strings. */
+  prices: Record<string, string>;
+  fetchedAt: string;
+  stale: boolean;
 }
 
 export interface CryptoMonthlyTotal {

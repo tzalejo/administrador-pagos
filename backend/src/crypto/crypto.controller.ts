@@ -14,6 +14,7 @@ import {
 import { JwtGuard } from '../common/guards/jwt.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CryptoService } from './crypto.service';
+import { CryptoPricesService } from './crypto-prices.service';
 import { CreateOperationDto } from './dto/create-operation.dto';
 import { ListOperationsDto } from './dto/list-operations.dto';
 import { MonthlyTotalsDto } from './dto/monthly-totals.dto';
@@ -23,7 +24,10 @@ import type { User } from '../users/user.entity';
 @UseGuards(JwtGuard)
 @Controller('crypto')
 export class CryptoController {
-  constructor(private readonly service: CryptoService) {}
+  constructor(
+    private readonly service: CryptoService,
+    private readonly pricesService: CryptoPricesService,
+  ) {}
 
   @Get('operations')
   findAll(@Query() query: ListOperationsDto, @CurrentUser() user: User) {
@@ -33,6 +37,11 @@ export class CryptoController {
   @Get('holdings')
   holdings(@CurrentUser() user: User) {
     return this.service.holdings(user);
+  }
+
+  @Get('prices')
+  prices() {
+    return this.pricesService.getPrices();
   }
 
   @Get('monthly')
