@@ -11,7 +11,7 @@ import type { CryptoOperation } from './api';
 const base = { ...emptyOperationForm, executedAt: '2026-11-30T23:00' };
 
 describe('buildOperationPayload', () => {
-  it('builds a P2P buy with fixed ARS/USDT legs and string amounts', () => {
+  it('builds a P2P buy paid in ARS by default and string amounts', () => {
     const { payload } = buildOperationPayload({
       ...base,
       givenAmount: '150000,50',
@@ -68,8 +68,8 @@ describe('buildOperationPayload', () => {
   });
 });
 
-const thousands = (label: string) =>
-  `${label}: escriba el monto en ARS sin separador de miles (por ejemplo, 150000).`;
+const thousands = (label: string, currency = 'ARS') =>
+  `${label}: escriba el monto en ${currency} sin separador de miles (por ejemplo, 150000).`;
 
 describe('ARS thousands separator', () => {
   it('rejects it in the P2P given amount', () => {
@@ -80,6 +80,17 @@ describe('ARS thousands separator', () => {
     });
     expect(payload).toBeUndefined();
     expect(errors).toEqual([thousands('Monto entregado')]);
+  });
+
+  it('rejects it in a USD P2P given amount, naming the currency', () => {
+    const { payload, errors } = buildOperationPayload({
+      ...base,
+      givenAsset: 'USD',
+      givenAmount: '1.500',
+      receivedAmount: '1.250',
+    });
+    expect(payload).toBeUndefined();
+    expect(errors).toEqual([thousands('Monto entregado', 'USD')]);
   });
 
   it('rejects it in an ARS opening cost and an ARS fee', () => {
@@ -114,6 +125,51 @@ describe('ARS thousands separator', () => {
       costCurrency: 'USDT',
     });
     expect(payload).toMatchObject({ receivedAmount: '1.250', costAmount: '1.500' });
+  });
+});
+
+describe('P2P buy paid in USD', () => {
+  const usd: CryptoOperation = {
+    id: 8,
+    type: 'P2P_BUY',
+    givenAsset: 'USD',
+    givenAmount: '100.5',
+    receivedAsset: 'USDT',
+    receivedAmount: '99',
+    feeAsset: null,
+    feeAmount: null,
+    costAmount: null,
+    costCurrency: null,
+    externalId: null,
+    notes: null,
+    executedAt: '2026-03-10T15:42:00.000Z',
+    source: 'MANUAL',
+  };
+
+  it('sends the chosen currency', () => {
+    const { payload } = buildOperationPayload({
+      ...base,
+      givenAsset: 'USD',
+      givenAmount: '100,5',
+      receivedAmount: '99',
+    });
+    expect(payload).toMatchObject({ givenAsset: 'USD', givenAmount: '100.5', receivedAsset: 'USDT' });
+  });
+
+  it('keeps the currency when editing', () => {
+    const form = formFromOperation(usd);
+    expect(form.givenAsset).toBe('USD');
+    expect(buildUpdatePayload(form, usd).payload?.givenAsset).toBe('USD');
+  });
+
+  it.each(['ARS', 'USD'])('rejects %s in swaps and opening balances', (fiat) => {
+    const form = { ...base, givenAmount: '1', receivedAmount: '1' };
+    expect(
+      buildOperationPayload({ ...form, type: 'SPOT_SWAP', givenAsset: fiat, receivedAsset: 'BTC' }).errors,
+    ).toEqual(['Un intercambio no puede usar ARS ni USD.']);
+    expect(
+      buildOperationPayload({ ...form, type: 'OPENING_BALANCE', receivedAsset: fiat }).errors,
+    ).toEqual(['El saldo inicial no puede ser en ARS ni USD.']);
   });
 });
 
@@ -220,8 +276,11 @@ describe('translateApiMessage', () => {
     expect(translateApiMessage(409, ['An operation with this order number already exists'])).toBe(
       'Ya existe una operación con ese número de orden.',
     );
-    expect(translateApiMessage(400, ['SPOT_SWAP assets cannot be ARS'])).toBe(
-      'Un intercambio no puede usar ARS.',
+    expect(translateApiMessage(400, ['SPOT_SWAP assets cannot be ARS or USD'])).toBe(
+      'Un intercambio no puede usar ARS ni USD.',
+    );
+    expect(translateApiMessage(400, ['receivedAsset cannot be ARS or USD'])).toBe(
+      'El saldo inicial no puede ser en ARS ni USD.',
     );
     expect(translateApiMessage(400, ['something new'])).toBe('Datos inválidos. Revise los campos.');
     expect(translateApiMessage(401, [])).toBe('La sesión venció. Vuelva a iniciar sesión.');

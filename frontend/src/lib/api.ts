@@ -257,7 +257,8 @@ export interface CryptoPrices {
 export interface CryptoMonthlyTotal {
   /** YYYY-MM, an Argentine calendar month. */
   month: string;
-  arsSpent: string;
+  /** One entry per fiat currency (ARS, USD). */
+  spent: AssetQuantity[];
   bought: AssetQuantity[];
   swapsIn: AssetQuantity[];
   swapsOut: AssetQuantity[];

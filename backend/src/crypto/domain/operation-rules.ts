@@ -22,7 +22,8 @@ export interface OperationInput {
 
 export type NormalizedOperation = Required<OperationInput>;
 
-const FIAT = 'ARS';
+export const FIAT_ASSETS = ['ARS', 'USD'] as const;
+const isFiat = (asset: string | null) => (FIAT_ASSETS as readonly (string | null)[]).includes(asset);
 /** Mirrors numeric(36,18): at most 18 integer and 18 decimal digits. */
 const AMOUNT = /^\d{1,18}(\.\d{1,18})?$/;
 const ASSET = /^[A-Z0-9]{2,10}$/;
@@ -82,16 +83,16 @@ export function validateOperation(op: NormalizedOperation): string[] {
     errors.push(`costCurrency must be one of ${COST_CURRENCIES.join(', ')}`);
   }
 
-  if (op.type === 'P2P_BUY' && (op.givenAsset !== FIAT || op.receivedAsset !== 'USDT')) {
-    errors.push('P2P_BUY must have givenAsset ARS and receivedAsset USDT');
+  if (op.type === 'P2P_BUY' && (!isFiat(op.givenAsset) || op.receivedAsset !== 'USDT')) {
+    errors.push('P2P_BUY must have givenAsset ARS or USD and receivedAsset USDT');
   }
   if (op.type === 'SPOT_SWAP') {
-    if (op.givenAsset === FIAT || op.receivedAsset === FIAT) errors.push('SPOT_SWAP assets cannot be ARS');
+    if (isFiat(op.givenAsset) || isFiat(op.receivedAsset)) errors.push('SPOT_SWAP assets cannot be ARS or USD');
     if (op.givenAsset === op.receivedAsset) errors.push('SPOT_SWAP assets must be different');
   }
 
   if (isOpening) {
-    if (op.receivedAsset === FIAT) errors.push('receivedAsset cannot be ARS');
+    if (isFiat(op.receivedAsset)) errors.push('receivedAsset cannot be ARS or USD');
     for (const field of ['givenAsset', 'givenAmount', 'feeAsset', 'feeAmount', 'externalId'] as const) {
       if (op[field] !== null) errors.push(`${field} is not allowed for OPENING_BALANCE`);
     }

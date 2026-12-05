@@ -13,7 +13,9 @@ import {
   buildUpdatePayload,
   CRYPTO_ASSETS,
   emptyOperationForm,
+  FIAT_ASSETS,
   formFromOperation,
+  isFiat,
   OPERATION_TYPE_LABELS,
   translateApiMessage,
 } from '@/lib/crypto-form';
@@ -108,8 +110,8 @@ export function CryptoOperationForm({ operation, onClose }: Props) {
     const stored = operation?.[key];
     const options: string[] = [...CRYPTO_ASSETS];
     if (stored && !options.includes(stored)) options.push(stored);
-    // The ARS leg of a P2P buy is not a choice for other operation types.
-    const choices = key === 'feeAsset' ? options : options.filter((asset) => asset !== 'ARS');
+    // The fiat leg of a P2P buy is not a choice for other operation types.
+    const choices = key === 'feeAsset' ? options : options.filter((asset) => !isFiat(asset));
 
     return (
       <div className="flex flex-col gap-1.5">
@@ -131,6 +133,7 @@ export function CryptoOperationForm({ operation, onClose }: Props) {
 
   const isP2p = form.type === 'P2P_BUY';
   const isOpening = form.type === 'OPENING_BALANCE';
+  const p2pCurrency = form.givenAsset || FIAT_ASSETS[0];
   const amountProps = { inputMode: 'decimal', placeholder: '0,00' } as const;
 
   return (
@@ -170,10 +173,24 @@ export function CryptoOperationForm({ operation, onClose }: Props) {
           <div className="grid grid-cols-2 gap-3">
             {!isOpening && (
               <>
-                {field('givenAmount', isP2p ? 'ARS entregados *' : 'Monto entregado *', amountProps)}
-                {isP2p
-                  ? field('givenAsset', 'Activo entregado', { value: 'ARS', disabled: true })
-                  : assetSelect('givenAsset', 'Activo entregado *')}
+                {field('givenAmount', isP2p ? `${p2pCurrency} entregados *` : 'Monto entregado *', amountProps)}
+                {isP2p ? (
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="crypto-givenAsset" className="text-xs">Activo entregado *</Label>
+                    <select
+                      id="crypto-givenAsset"
+                      className={SELECT_CLS}
+                      value={p2pCurrency}
+                      onChange={(e) => set('givenAsset', e.target.value)}
+                    >
+                      {FIAT_ASSETS.map((currency) => (
+                        <option key={currency} value={currency}>{currency}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  assetSelect('givenAsset', 'Activo entregado *')
+                )}
               </>
             )}
             {field('receivedAmount', isP2p ? 'USDT recibidos *' : isOpening ? 'Cantidad *' : 'Monto recibido *', amountProps)}

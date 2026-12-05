@@ -1,4 +1,6 @@
-import { trimDecimal } from './domain/operation-rules';
+import { FIAT_ASSETS, trimDecimal } from './domain/operation-rules';
+
+const FIAT_SQL_LIST = FIAT_ASSETS.map((asset) => `'${asset}'`).join(', ');
 
 /**
  * Totals are summed by Postgres on numeric columns, so no amount ever becomes a JS number.
@@ -12,7 +14,7 @@ export const HOLDINGS_SQL = `
     (op."givenAsset", -op."givenAmount"),
     (op."feeAsset", -op."feeAmount")
   ) AS leg(asset, amount)
-  WHERE op."userId" = $1 AND leg.asset IS NOT NULL AND leg.asset <> 'ARS'
+  WHERE op."userId" = $1 AND leg.asset IS NOT NULL AND leg.asset NOT IN (${FIAT_SQL_LIST})
   GROUP BY leg.asset
   ORDER BY leg.asset
 `;
@@ -41,7 +43,8 @@ export interface AssetQuantity {
 
 export interface MonthlyTotal {
   month: string;
-  arsSpent: string;
+  /** One entry per fiat currency; currencies are never added together. */
+  spent: AssetQuantity[];
   bought: AssetQuantity[];
   swapsIn: AssetQuantity[];
   swapsOut: AssetQuantity[];
@@ -52,7 +55,7 @@ export interface MonthlyTotalRow extends AssetQuantity {
   kind: 'spent' | 'bought' | 'swapIn' | 'swapOut';
 }
 
-const LIST_OF = { bought: 'bought', swapIn: 'swapsIn', swapOut: 'swapsOut' } as const;
+const LIST_OF = { spent: 'spent', bought: 'bought', swapIn: 'swapsIn', swapOut: 'swapsOut' } as const;
 
 export const toAssetQuantity = ({ asset, quantity }: AssetQuantity): AssetQuantity => ({
   asset,
@@ -65,12 +68,10 @@ export function toMonthlyTotals(rows: MonthlyTotalRow[]): MonthlyTotal[] {
   for (const row of rows) {
     let total = months.get(row.month);
     if (!total) {
-      total = { month: row.month, arsSpent: '0', bought: [], swapsIn: [], swapsOut: [] };
+      total = { month: row.month, spent: [], bought: [], swapsIn: [], swapsOut: [] };
       months.set(row.month, total);
     }
-    // ARS is the only given asset of a P2P buy, so there is one 'spent' row per month.
-    if (row.kind === 'spent') total.arsSpent = trimDecimal(row.quantity);
-    else total[LIST_OF[row.kind]].push(toAssetQuantity(row));
+    total[LIST_OF[row.kind]].push(toAssetQuantity(row));
   }
   return [...months.values()];
 }

@@ -21,6 +21,11 @@ export const OPERATION_TYPE_LABELS: Record<CryptoOperationType, string> = {
 
 export const CRYPTO_ASSETS = ['BTC', 'USDT', 'USDC', 'ETH', 'BNB'] as const;
 
+/** Currencies that can pay a P2P buy; the first one is the default. */
+export const FIAT_ASSETS = ['ARS', 'USD'] as const;
+
+export const isFiat = (asset?: string) => (FIAT_ASSETS as readonly (string | undefined)[]).includes(asset);
+
 export const emptyOperationForm = {
   type: 'P2P_BUY' as CryptoOperationType,
   givenAsset: '',
@@ -52,8 +57,8 @@ export function buildOperationPayload(
     const value = parseDecimal(raw);
     if (value === null) {
       errors.push(`${label}: use un número positivo, sin separador de miles y con hasta 18 decimales.`);
-    } else if (currency === 'ARS' && looksLikeThousands(raw)) {
-      errors.push(`${label}: escriba el monto en ARS sin separador de miles (por ejemplo, 150000).`);
+    } else if (isFiat(currency) && looksLikeThousands(raw)) {
+      errors.push(`${label}: escriba el monto en ${currency} sin separador de miles (por ejemplo, 150000).`);
     }
     return value ?? '';
   };
@@ -71,7 +76,7 @@ export function buildOperationPayload(
   };
 
   if (!isOpening) {
-    payload.givenAsset = isP2p ? 'ARS' : asset(form.givenAsset, 'Activo entregado');
+    payload.givenAsset = isP2p ? form.givenAsset || FIAT_ASSETS[0] : asset(form.givenAsset, 'Activo entregado');
     payload.givenAmount = amount(form.givenAmount, 'Monto entregado', payload.givenAsset);
   }
   payload.receivedAsset = isP2p ? 'USDT' : asset(form.receivedAsset, 'Activo recibido');
@@ -96,13 +101,13 @@ export function buildOperationPayload(
   }
 
   if (form.type === 'SPOT_SWAP') {
-    if (payload.givenAsset === 'ARS' || payload.receivedAsset === 'ARS') {
-      errors.push('Un intercambio no puede usar ARS.');
+    if (isFiat(payload.givenAsset) || isFiat(payload.receivedAsset)) {
+      errors.push('Un intercambio no puede usar ARS ni USD.');
     } else if (payload.givenAsset && payload.givenAsset === payload.receivedAsset) {
       errors.push('Los activos entregado y recibido deben ser distintos.');
     }
   }
-  if (isOpening && payload.receivedAsset === 'ARS') errors.push('El saldo inicial no puede ser en ARS.');
+  if (isOpening && isFiat(payload.receivedAsset)) errors.push('El saldo inicial no puede ser en ARS ni USD.');
 
   if (!isOpening && form.externalId.trim()) payload.externalId = form.externalId.trim();
   if (form.notes.trim()) payload.notes = form.notes.trim();
@@ -162,9 +167,11 @@ export function buildUpdatePayload(
 // Backend crypto messages are in English; the UI is in Spanish.
 const API_MESSAGES: Record<string, string> = {
   'An operation with this order number already exists': 'Ya existe una operación con ese número de orden.',
-  'SPOT_SWAP assets cannot be ARS': 'Un intercambio no puede usar ARS.',
+  'P2P_BUY must have givenAsset ARS or USD and receivedAsset USDT':
+    'Una compra P2P se paga en ARS o USD y recibe USDT.',
+  'SPOT_SWAP assets cannot be ARS or USD': 'Un intercambio no puede usar ARS ni USD.',
   'SPOT_SWAP assets must be different': 'Los activos entregado y recibido deben ser distintos.',
-  'receivedAsset cannot be ARS': 'El saldo inicial no puede ser en ARS.',
+  'receivedAsset cannot be ARS or USD': 'El saldo inicial no puede ser en ARS ni USD.',
 };
 
 const STATUS_MESSAGES: Record<number, string> = {

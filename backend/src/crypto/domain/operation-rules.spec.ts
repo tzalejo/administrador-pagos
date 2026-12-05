@@ -46,8 +46,10 @@ describe('crypto operation rules', () => {
     expect(errorsFor({ ...p2p, type: 'SALE' as any })).not.toEqual([]);
   });
 
-  it('only allows P2P_BUY from ARS to USDT', () => {
-    expect(errorsFor({ ...p2p, givenAsset: 'USD' })).not.toEqual([]);
+  it('only allows P2P_BUY from ARS or USD to USDT', () => {
+    expect(errorsFor({ ...p2p, givenAsset: 'USD' })).toEqual([]);
+    expect(errorsFor({ ...p2p, givenAsset: 'USDC' })).not.toEqual([]);
+    expect(errorsFor({ ...p2p, givenAsset: 'EUR' })).not.toEqual([]);
     expect(errorsFor({ ...p2p, receivedAsset: 'BTC' })).not.toEqual([]);
   });
 
@@ -60,6 +62,12 @@ describe('crypto operation rules', () => {
   it('rejects ARS as an opening balance asset and a given leg on it', () => {
     expect(errorsFor({ ...opening, receivedAsset: 'ARS' })).not.toEqual([]);
     expect(errorsFor({ ...opening, givenAsset: 'USDT', givenAmount: '1' })).not.toEqual([]);
+  });
+
+  it.each(['ARS', 'USD'])('treats %s as fiat outside P2P buys', (fiat) => {
+    expect(errorsFor({ ...swap, givenAsset: fiat })).toContainEqual('SPOT_SWAP assets cannot be ARS or USD');
+    expect(errorsFor({ ...swap, receivedAsset: fiat })).toContainEqual('SPOT_SWAP assets cannot be ARS or USD');
+    expect(errorsFor({ ...opening, receivedAsset: fiat })).toContainEqual('receivedAsset cannot be ARS or USD');
   });
 
   it.each(['0', '0.000', '-1', '1e3', '1,5', '.5', '1.', 'abc', '', ' 1'])(

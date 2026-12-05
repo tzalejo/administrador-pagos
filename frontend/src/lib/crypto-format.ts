@@ -9,8 +9,8 @@ export function parseDecimal(raw: string): string | null {
 }
 
 /**
- * "150.000" is how ARS thousands are usually written, but it parses as 150.
- * Only meant for ARS amounts: crypto amounts legitimately use three decimals.
+ * "150.000" is how fiat thousands are usually written, but it parses as 150.
+ * Only meant for ARS and USD amounts: crypto amounts legitimately use three decimals.
  */
 export function looksLikeThousands(raw: string): boolean {
   return /^0*[1-9]\d*\.\d{3}$/.test(raw.trim());

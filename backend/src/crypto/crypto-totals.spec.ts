@@ -26,6 +26,7 @@ describe('CryptoService holdings', () => {
     ]);
     const [sql, params] = repo.query.mock.calls[0];
     expect(sql).toContain('"userId" = $1');
+    expect(sql).toContain("leg.asset NOT IN ('ARS', 'USD')");
     expect(params).toEqual([1]);
   });
 });
@@ -42,14 +43,14 @@ describe('CryptoService monthly totals', () => {
     await expect(service.monthlyTotals(2026, user)).resolves.toEqual([
       {
         month: '2026-12',
-        arsSpent: '0',
+        spent: [],
         bought: [],
         swapsIn: [{ asset: 'ETH', quantity: '0.02' }],
         swapsOut: [{ asset: 'USDT', quantity: '60' }],
       },
       {
         month: '2026-11',
-        arsSpent: '150000',
+        spent: [{ asset: 'ARS', quantity: '150000' }],
         bought: [{ asset: 'USDT', quantity: '100' }],
         swapsIn: [],
         swapsOut: [],
@@ -59,6 +60,20 @@ describe('CryptoService monthly totals', () => {
     expect(sql).toContain('"userId" = $1');
     expect(sql).toContain('America/Argentina/Buenos_Aires');
     expect(params).toEqual([1, 2026]);
+  });
+
+  it('keeps ARS and USD spending of a month apart', async () => {
+    const { service } = setup([
+      { month: '2026-11', kind: 'spent', asset: 'ARS', quantity: '150000.000000000000000000' },
+      { month: '2026-11', kind: 'spent', asset: 'USD', quantity: '200.500000000000000000' },
+    ]);
+
+    const [total] = await service.monthlyTotals(2026, user);
+
+    expect(total.spent).toEqual([
+      { asset: 'ARS', quantity: '150000' },
+      { asset: 'USD', quantity: '200.5' },
+    ]);
   });
 
   it('is empty when there are no purchases or swaps', async () => {

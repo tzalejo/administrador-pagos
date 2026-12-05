@@ -91,7 +91,7 @@ function MonthRow({ total }: { total: CryptoMonthlyTotal }) {
     <li className="px-5 py-2.5">
       <p className="text-sm font-medium text-foreground">{formatMonth(total.month)}</p>
       <p className="text-xs text-foreground break-all">
-        Invertido: {formatDecimal(total.arsSpent)} ARS · Comprado:{' '}
+        Invertido: {formatQuantities(total.spent) || '0 ARS'} · Comprado:{' '}
         {formatQuantities(total.bought) || '0 USDT'}
       </p>
       {(total.swapsIn.length > 0 || total.swapsOut.length > 0) && (
